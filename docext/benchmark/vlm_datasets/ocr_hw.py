@@ -8,6 +8,7 @@ https://huggingface.co/datasets/DataStudio/OCR_handwritting_HAT2023
 from __future__ import annotations
 
 import os
+import random
 from typing import Optional
 
 from datasets import load_dataset
@@ -28,8 +29,10 @@ class OCRHandwritingHAT2023(BenchmarkDataset):
         test_split: str = "val",
         max_samples: int | None = None,
         cache_dir: str | None = None,
+        rotation: bool = False,
     ):
         cache_dir = self._get_cache_dir(self.name, cache_dir)
+        self.rotation = rotation
         data: list[BenchmarkData] = self._load_data(
             hf_name, test_split, max_samples, cache_dir
         )
@@ -54,6 +57,12 @@ class OCRHandwritingHAT2023(BenchmarkDataset):
         ):
             data_point = test_data[i]
             image, ocr_text = data_point["image"], data_point["text"]
+
+            if self.rotation:
+                random.seed(i)
+                small_angle = random.choice(range(-5, 5))
+                image = image.rotate(small_angle)
+
             # save the image
             image_path = os.path.join(cache_dir, f"{i}.png")
             image.save(image_path)
@@ -66,3 +75,8 @@ class OCRHandwritingHAT2023(BenchmarkDataset):
                 ),
             )
         return data
+
+
+class OCRHandwritingRotated(OCRHandwritingHAT2023):
+    name = "ocr_handwriting_rotated"
+    task = "OCR"
